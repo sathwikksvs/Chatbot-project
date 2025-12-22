@@ -3,28 +3,75 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Chatbot</title>
+    <title>AI Chatbot - Modern Interface</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<div class="chat-container">
-    <div class="chat-header">
-        <span class="status" id="status">.</span>
-        <h2>Chatbot</h2>
-        <button id="themeToggle" class="theme-toggle">🌙</button>
-    </div>
-
-    <div class="chat-box" id="chatBox">
-        <div class="message bot">
-            <span class="msg-text">Hello! I am your chatbot 🤖</span>
-            <span class="timestamp" id="initialTime"></span>
+<div class="chat-wrapper">
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h1>AI Assistant</h1>
+            <p>Powered by Groq AI</p>
         </div>
+
+        <div class="status-card">
+            <div class="status-row">
+                <div class="status-dot" id="statusDot"></div>
+                <span class="status-text" id="statusText">Checking...</span>
+            </div>
+        </div>
+
+        <div class="info-item">
+            <span>💬</span>
+            <span id="messageCount">0 Messages</span>
+        </div>
+        <div class="info-item">
+            <span>🤖</span>
+            <span>Model: Llama 3.1</span>
+        </div>
+        <div class="info-item">
+            <span>⚡</span>
+            <span>Fast Response</span>
+        </div>
+
+        
     </div>
 
-    <div class="chat-input">
-        <input type="text" id="userInput" placeholder="Type a message..." />
-        <button id="sendBtn">Send</button>
+    <!-- Main Chat Area -->
+    <div class="chat-main">
+        <div class="chat-header">
+            <h2>Chat</h2>
+            <div class="header-actions">
+                <button class="action-btn" id="clearBtn" title="Clear Chat">🗑️</button>
+            </div>
+        </div>
+
+        <div class="messages-container" id="messagesContainer">
+            <div class="message bot">
+                <div class="message-avatar">🤖</div>
+                <div class="message-content">
+                    <div class="message-bubble">
+                        Hello! I'm your AI assistant. I'm here to help answer your questions, provide information, and assist with various tasks. How can I help you today?
+                    </div>
+                    <div class="message-time" id="initialTime"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="input-area">
+            <div class="input-wrapper">
+                <input 
+                    type="text" 
+                    class="input-field" 
+                    id="userInput" 
+                    placeholder="Type your message here..."
+                    autocomplete="off"
+                />
+                <button class="send-btn" id="sendBtn">➤</button>
+            </div>
+        </div>
     </div>
 </div>
 
