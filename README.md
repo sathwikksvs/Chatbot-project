@@ -12,7 +12,7 @@ An intelligent chatbot powered by Groq AI API.
 
 1. Clone the repository:
 ```bash
-   git git clone https://github.com/sathwikksvs/ChatBot-project.git
+    git clone https://github.com/sathwikksvs/ChatBot-project.git
 
 ```
 
