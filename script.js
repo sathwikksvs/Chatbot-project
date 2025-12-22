@@ -1,203 +1,228 @@
-// ============================================================
-// STATE MANAGEMENT (Replaces localStorage - not supported in artifacts)
-// ============================================================
+// State Management
 const state = {
-    chats: [],
-    theme: 'light'
+    messages: [],
+    theme: 'light',
+    serverUrl: 'http://localhost:5000',
+    messageCount: 0
 };
 
-// ============================================================
-// DOM ELEMENTS
-// ============================================================
-const chatBox = document.getElementById("chatBox");
-const userInput = document.getElementById("userInput");
-const sendBtn = document.getElementById("sendBtn");
-const toggleBtn = document.getElementById("themeToggle");
-const statusIndicator = document.getElementById("status");
+// DOM Elements
+const messagesContainer = document.getElementById('messagesContainer');
+const userInput = document.getElementById('userInput');
+const sendBtn = document.getElementById('sendBtn');
+const themeToggle = document.getElementById('themeToggle');
+const themeIcon = document.getElementById('themeIcon');
+const themeLabel = document.getElementById('themeLabel');
+const statusDot = document.getElementById('statusDot');
+const statusText = document.getElementById('statusText');
+const messageCount = document.getElementById('messageCount');
+const clearBtn = document.getElementById('clearBtn');
+const infoBtn = document.getElementById('infoBtn');
 
-// ============================================================
-// AI-POWERED RESPONSE FUNCTION (FIXED - Calls YOUR backend)
-// ============================================================
+// Get Bot Response
 async function getBotResponse(userMsg) {
     try {
-        // ✅ FIXED: Call YOUR backend server, not Anthropic API directly
-        const response = await fetch("http://localhost:5000/api/chat", {
-            method: "POST",
+        const response = await fetch(`${state.serverUrl}/api/chat`, {
+            method: 'POST',
             headers: {
-                "Content-Type": "application/json"
+                'Content-Type': 'application/json'
             },
-            body: JSON.stringify({
-                message: userMsg  // ✅ Your backend expects "message" field
-            })
+            body: JSON.stringify({ message: userMsg })
         });
 
         if (!response.ok) {
-            throw new Error(`Server responded with status: ${response.status}`);
+            throw new Error(`Server error: ${response.status}`);
         }
 
         const data = await response.json();
-        
-        // ✅ Your backend returns { reply: "..." }
-        if (data.reply) {
-            return data.reply;
-        } else {
-            return "I'm having trouble responding right now. Please try again!";
-        }
+        return data.reply || "I'm having trouble responding right now.";
         
     } catch (error) {
-        console.error("AI Error:", error);
+        console.error('AI Error:', error);
         
-        // Check if it's a connection error
-        if (error.message.includes("Failed to fetch")) {
-            return "❌ Cannot connect to server! Make sure your backend is running:\n\n1. Open terminal in your server folder\n2. Run: node server.js\n3. You should see: 'Server running on http://localhost:5000'";
+        if (error.message.includes('Failed to fetch')) {
+            return "❌ Cannot connect to server!\n\nMake sure your backend is running:\n1. Navigate to your server folder\n2. Run: node server.js\n3. Server should start on port 5000";
         }
         
-        return "❌ Error: " + error.message;
+        return `❌ Error: ${error.message}`;
     }
 }
 
-// ============================================================
-// SEND MESSAGE FUNCTION
-// ============================================================
+// Send Message
 async function sendMessage() {
     const msg = userInput.value.trim();
     if (!msg) return;
 
-    // Disable input while processing
     sendBtn.disabled = true;
     userInput.disabled = true;
 
-    // Add user message to UI
-    addMessage(msg, "user");
-    state.chats.push({ text: msg, sender: 'user' });
-    userInput.value = "";
+    addMessage(msg, 'user');
+    userInput.value = '';
 
-    // Show typing indicator
     showTyping();
-
-    // Get AI response
     const botReply = await getBotResponse(msg);
     removeTyping();
 
-    // Add bot response to UI
-    addMessage(botReply, "bot");
-    state.chats.push({ text: botReply, sender: 'bot' });
+    addMessage(botReply, 'bot');
 
-    // Re-enable input
     sendBtn.disabled = false;
     userInput.disabled = false;
     userInput.focus();
+
+    updateMessageCount();
 }
 
-// ============================================================
-// ADD MESSAGE TO CHAT UI (WhatsApp Style)
-// ============================================================
+// Add Message to UI
 function addMessage(text, sender) {
-    const msgDiv = document.createElement("div");
-    msgDiv.classList.add("message", sender);
+    const messageDiv = document.createElement('div');
+    messageDiv.className = `message ${sender}`;
 
-    const msgText = document.createElement("span");
-    msgText.classList.add("msg-text");
-    msgText.innerText = text;
+    const avatar = document.createElement('div');
+    avatar.className = 'message-avatar';
+    avatar.textContent = sender === 'bot' ? '🤖' : '👤';
 
-    const time = document.createElement("span");
-    time.classList.add("timestamp");
-    time.innerText = getCurrentTime();
+    const contentDiv = document.createElement('div');
+    contentDiv.className = 'message-content';
 
-    msgDiv.appendChild(msgText);
-    msgDiv.appendChild(time);
-    
-    chatBox.appendChild(msgDiv);
-    chatBox.scrollTop = chatBox.scrollHeight;
+    const bubble = document.createElement('div');
+    bubble.className = 'message-bubble';
+    bubble.textContent = text;
+
+    const time = document.createElement('div');
+    time.className = 'message-time';
+    time.textContent = getCurrentTime();
+
+    contentDiv.appendChild(bubble);
+    contentDiv.appendChild(time);
+
+    messageDiv.appendChild(avatar);
+    messageDiv.appendChild(contentDiv);
+
+    messagesContainer.appendChild(messageDiv);
+    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+
+    state.messages.push({ text, sender, time: getCurrentTime() });
 }
 
-// ============================================================
-// GET CURRENT TIME (12-hour format with am/pm - WhatsApp style)
-// ============================================================
+// Get Current Time
 function getCurrentTime() {
     const now = new Date();
     let hours = now.getHours();
     let minutes = now.getMinutes();
-    const ampm = hours >= 12 ? 'pm' : 'am';
+    const ampm = hours >= 12 ? 'PM' : 'AM';
     
-    // Convert to 12-hour format
     hours = hours % 12;
-    hours = hours ? hours : 12; // 0 should be 12
-    
-    // Add leading zero to minutes if needed
+    hours = hours ? hours : 12;
     minutes = minutes < 10 ? '0' + minutes : minutes;
     
     return `${hours}:${minutes} ${ampm}`;
 }
 
-// ============================================================
-// TYPING INDICATOR
-// ============================================================
+// Typing Indicator
 function showTyping() {
-    const typingDiv = document.createElement("div");
-    typingDiv.classList.add("message", "bot");
-    typingDiv.id = "typing";
-    typingDiv.innerText = "Typing...";
-    chatBox.appendChild(typingDiv);
-    chatBox.scrollTop = chatBox.scrollHeight;
+    const typingDiv = document.createElement('div');
+    typingDiv.className = 'message bot';
+    typingDiv.id = 'typingIndicator';
+
+    const avatar = document.createElement('div');
+    avatar.className = 'message-avatar';
+    avatar.textContent = '🤖';
+
+    const contentDiv = document.createElement('div');
+    contentDiv.className = 'message-content';
+
+    const indicator = document.createElement('div');
+    indicator.className = 'typing-indicator';
+    indicator.innerHTML = '<div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>';
+
+    contentDiv.appendChild(indicator);
+    typingDiv.appendChild(avatar);
+    typingDiv.appendChild(contentDiv);
+
+    messagesContainer.appendChild(typingDiv);
+    messagesContainer.scrollTop = messagesContainer.scrollHeight;
 }
 
 function removeTyping() {
-    const typingDiv = document.getElementById("typing");
-    if (typingDiv) typingDiv.remove();
+    const typing = document.getElementById('typingIndicator');
+    if (typing) typing.remove();
 }
 
-// ============================================================
-// THEME TOGGLE (Light/Dark Mode)
-// ============================================================
-toggleBtn.addEventListener("click", () => {
-    document.body.classList.toggle("dark");
-    if (document.body.classList.contains("dark")) {
-        toggleBtn.innerText = "☀️";
+// Theme Toggle
+themeToggle.addEventListener('click', () => {
+    document.body.classList.toggle('dark');
+    
+    if (document.body.classList.contains('dark')) {
+        themeIcon.textContent = '☀️';
+        themeLabel.textContent = 'Light Mode';
         state.theme = 'dark';
     } else {
-        toggleBtn.innerText = "🌙";
+        themeIcon.textContent = '🌙';
+        themeLabel.textContent = 'Dark Mode';
         state.theme = 'light';
     }
 });
 
-// ============================================================
-// CHECK SERVER CONNECTION
-// ============================================================
+// Clear Chat
+clearBtn.addEventListener('click', () => {
+    if (confirm('Are you sure you want to clear all messages?')) {
+        messagesContainer.innerHTML = '';
+        state.messages = [];
+        state.messageCount = 0;
+        updateMessageCount();
+        
+        // Add welcome message back
+        addMessage("Hello! I'm your AI assistant. I'm here to help answer your questions, provide information, and assist with various tasks. How can I help you today?", 'bot');
+    }
+});
+
+// Info Button
+infoBtn.addEventListener('click', () => {
+    alert('AI Chatbot v2.0\n\nPowered by Groq AI (Llama 3.1)\nCreated with ❤️\n\nFeatures:\n• Real-time AI responses\n• Dark/Light mode\n• Message history\n• Modern UI');
+});
+
+// Update Message Count
+function updateMessageCount() {
+    const userMessages = state.messages.filter(m => m.sender === 'user').length;
+    messageCount.textContent = `${userMessages} Message${userMessages !== 1 ? 's' : ''}`;
+}
+
+// Check Server
 async function checkServer() {
     try {
-        const response = await fetch("http://localhost:5000/");
+        const response = await fetch(`${state.serverUrl}/`, {
+            signal: AbortSignal.timeout(3000)
+        });
+        
         if (response.ok) {
-            statusIndicator.textContent = "● Online";
-            statusIndicator.classList.add("connected");
-            console.log("✅ Connected to server!");
+            statusDot.classList.add('online');
+            statusText.textContent = 'Connected';
+            console.log('✅ Server connected!');
         }
     } catch (error) {
-        statusIndicator.textContent = "● Offline";
-        statusIndicator.classList.add("disconnected");
-        console.error("❌ Server is not running! Please start it with: node server.js");
+        statusDot.classList.remove('online');
+        statusText.textContent = 'Disconnected';
+        console.error('❌ Server offline');
     }
 }
 
-// ============================================================
-// EVENT LISTENERS
-// ============================================================
-sendBtn.addEventListener("click", sendMessage);
+// Event Listeners
+sendBtn.addEventListener('click', sendMessage);
 
-userInput.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") sendMessage();
+userInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+    }
 });
 
-// ============================================================
-// PAGE LOAD
-// ============================================================
+// Initialize
 window.onload = () => {
-    // Set initial timestamp for welcome message
     const initialTime = document.getElementById('initialTime');
     if (initialTime) {
-        initialTime.innerText = getCurrentTime();
+        initialTime.textContent = getCurrentTime();
     }
-
-    // Check if server is running
+    
     checkServer();
+    userInput.focus();
 };
