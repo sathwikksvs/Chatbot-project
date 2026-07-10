@@ -1,84 +1,390 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Chatbot - Modern Interface</title>
+    <meta name="description"
+        content="A premium AI chatbot powered by Llama 3.1, featuring a modern ChatGPT-style fluid interface with syntax highlighting, streaming responses, and chat history.">
+    <meta name="theme-color" content="#4f46e5">
+    <title>ChatLlama — Premium AI Assistant</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+
+    <!-- Highlight.js Theme -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+
+    <!-- Main Stylesheet -->
     <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
 
-<div class="chat-wrapper">
-    <!-- Sidebar -->
-    <div class="sidebar">
-        <div class="sidebar-header">
-            <h1>AI Assistant</h1>
-            
+    <div class="app-container" id="appContainer">
+        <div class="chat-wrapper">
+            <!-- Sidebar Navigation -->
+            <aside class="sidebar" id="sidebar" role="complementary" aria-label="Chat sidebar">
+                <div class="sidebar-header">
+                    <div class="brand-logo">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"
+                            aria-hidden="true">
+                            <path d="M12 2L2 7L12 12L22 7L12 2Z" fill="#10a37f" />
+                            <path d="M2 17L12 22L22 17M2 12L12 17L22 12" stroke="#10a37f" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                        <h1>ChatLlama</h1>
+                    </div>
+
+                    <div class="sidebar-header-actions">
+                        <button class="new-chat-btn" id="newChatBtn" aria-label="Start a new chat session">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="12" y1="5" x2="12" y2="19"></line>
+                                <line x1="5" y1="12" x2="19" y2="12"></line>
+                            </svg>
+                            New Chat
+                        </button>
+                        <button class="collapse-sidebar-btn" id="collapseSidebarBtn" title="Close sidebar"
+                            aria-label="Close sidebar">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                                <line x1="9" y1="3" x2="9" y2="21"></line>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Search Chats -->
+                <div class="search-container">
+                    <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <input type="text" class="search-input" id="searchInput" placeholder="Search chats..."
+                        autocomplete="off" aria-label="Search chat history">
+                </div>
+
+                <!-- Conversations History -->
+                <div class="history-container">
+                    <!-- Pinned Chats Section -->
+                    <div class="history-section pinned-section hidden" id="pinnedSection">
+                        <h2 class="section-title">Pinned</h2>
+                        <nav class="history-list" id="pinnedList" aria-label="Pinned chats sessions list">
+                            <!-- Loaded dynamically -->
+                        </nav>
+                    </div>
+
+                    <!-- Recent Chats Section -->
+                    <div class="history-section recent-section">
+                        <h2 class="section-title" id="recentSectionTitle">Recent Chats</h2>
+                        <nav class="history-list" id="historyList" aria-label="Chat sessions list">
+                            <!-- Loaded dynamically -->
+                        </nav>
+                    </div>
+                </div>
+
+                <!-- Sidebar Footer Status & Settings -->
+                <footer class="sidebar-footer">
+                    <div class="status-card">
+                        <div class="status-row">
+                            <span class="status-dot-pulse" id="statusDot"></span>
+                            <span class="status-text" id="statusText">Connecting...</span>
+                        </div>
+                    </div>
+
+                    <div class="info-list">
+                        <div class="info-item">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                            </svg>
+                            <span id="messageCount">0 Messages</span>
+                        </div>
+                    </div>
+
+                    <button class="theme-switcher-btn" id="themeToggle" aria-label="Toggle dark/light theme">
+                        <span class="theme-icon" id="themeIcon">🌙</span>
+                        <span class="theme-label" id="themeLabel">Dark Mode</span>
+                    </button>
+                </footer>
+            </aside>
+
+            <!-- Main Chat Panel -->
+            <main class="chat-main" role="main" aria-label="Chat conversation interface">
+                <header class="chat-header">
+                    <div class="header-left">
+                        <button class="hamburger-menu" id="hamburgerMenu" aria-label="Toggle sidebar menu"
+                            aria-expanded="false">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="3" y1="12" x2="21" y2="12"></line>
+                                <line x1="3" y1="6" x2="21" y2="6"></line>
+                                <line x1="3" y1="18" x2="21" y2="18"></line>
+                            </svg>
+                        </button>
+                        <div class="chat-info">
+                            <div class="chat-title-container">
+                                <h2 id="currentChatTitle" class="chat-title-text" title="Click to rename">New Chat</h2>
+                                <button class="edit-title-btn" id="editTitleBtn" aria-label="Rename conversation"
+                                    title="Rename conversation">
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                                        <path d="M18.5 2.5a2.121 2.121 0 1 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                                    </svg>
+                                </button>
+                                <input type="text" id="currentChatTitleInput" class="chat-title-input hidden"
+                                    aria-label="Edit chat title">
+                            </div>
+                            <span class="model-badge" id="currentChatModelBadge">Llama 3.1 8B</span>
+                        </div>
+                    </div>
+
+                    <div class="header-actions">
+                        <button class="action-btn" id="exportBtn" title="Export chat as Markdown"
+                            aria-label="Export chat as Markdown file">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                <polyline points="7 10 12 15 17 10"></polyline>
+                                <line x1="12" y1="15" x2="12" y2="3"></line>
+                            </svg>
+                        </button>
+                        <button class="action-btn" id="clearBtn" title="Clear current chat"
+                            aria-label="Clear chat messages">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="3 6 5 6 21 6"></polyline>
+                                <path
+                                    d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2">
+                                </path>
+                                <line x1="10" y1="11" x2="10" y2="17"></line>
+                                <line x1="14" y1="11" x2="14" y2="17"></line>
+                            </svg>
+                        </button>
+                        <button class="action-btn" id="settingsBtn" title="Settings" aria-label="Settings modal">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="3"></circle>
+                                <path
+                                    d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z">
+                                </path>
+                            </svg>
+                        </button>
+                        <button class="action-btn" id="infoBtn" title="About ChatLlama" aria-label="Show info modal">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <line x1="12" y1="16" x2="12" y2="12"></line>
+                                <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                            </svg>
+                        </button>
+                    </div>
+                </header>
+
+                <!-- Message Area -->
+                <div class="messages-container" id="messagesContainer">
+                    <!-- Welcome/Empty State Illustration -->
+                    <div class="welcome-container" id="welcomeContainer">
+                        <div class="welcome-logo">
+                            <svg width="64" height="64" viewBox="0 0 24 24" fill="none"
+                                xmlns="http://www.w3.org/2000/svg">
+                                <path d="M12 2L2 7L12 12L22 7L12 2Z" fill="#10a37f" />
+                                <path d="M2 17L12 22L22 17M2 12L12 17L22 12" stroke="#10a37f"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                            </svg>
+                        </div>
+                        <h2>How can I help you today?</h2>
+                        <p class="welcome-subtitle">Ask ChatLlama about writing, coding, solving complex math, or
+                            anything else.</p>
+                        <div class="suggestions-grid">
+                            <button class="suggestion-card"
+                                onclick="setQuickPrompt('Explain quantum computing in simple terms')">
+                                <div class="suggestion-icon">💡</div>
+                                <h3>Explain concepts</h3>
+                                <p>"Explain quantum computing like I'm 5 years old"</p>
+                            </button>
+                            <button class="suggestion-card"
+                                onclick="setQuickPrompt('Help me debug this JavaScript function: console.log(x)')">
+                                <div class="suggestion-icon">💻</div>
+                                <h3>Debug code</h3>
+                                <p>"Help me debug a React useEffect hook loop"</p>
+                            </button>
+                            <button class="suggestion-card"
+                                onclick="setQuickPrompt('Draft a polite email to request an extension on a school deadline')">
+                                <div class="suggestion-icon">✉️</div>
+                                <h3>Write emails</h3>
+                                <p>"Draft a professional email requesting assignment extension"</p>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chat Input Area -->
+                <footer class="input-area">
+                    <!-- Composer Header containing Model Selector -->
+                    <div class="composer-header">
+                        <div class="model-selector-container">
+                            <button class="model-selector-btn" id="modelSelectorBtn" aria-label="Select AI model"
+                                aria-haspopup="listbox" aria-expanded="false">
+                                <span id="selectedModelLabel">Llama 3.1 8B</span>
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="6 9 12 15 18 9"></polyline>
+                                </svg>
+                            </button>
+                            <div class="model-dropdown" id="modelDropdown" role="listbox">
+                                <div class="model-dropdown-item active" data-model="llama-8b" role="option">
+                                    <div class="model-item-title">Llama 3.1 8B</div>
+                                    <div class="model-item-desc">Fast and highly responsive</div>
+                                </div>
+                                <div class="model-dropdown-item" data-model="llama-70b" role="option">
+                                    <div class="model-item-title">Llama 3.3 70B</div>
+                                    <div class="model-item-desc">Powerful logic and reasoner</div>
+                                </div>
+                                <div class="model-dropdown-item" data-model="mixtral-8x7b" role="option">
+                                    <div class="model-item-title">Mixtral 8x7B</div>
+                                    <div class="model-item-desc">Multilingual, high context</div>
+                                </div>
+                                <div class="model-dropdown-item" data-model="gemma-9b" role="option">
+                                    <div class="model-item-title">Gemma 2 9B</div>
+                                    <div class="model-item-desc">Creative and precise output</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Web Search Toggle -->
+                        <button class="web-search-toggle-btn" id="webSearchToggleBtn" title="Search the web for latest info" aria-label="Toggle web search" aria-pressed="false">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <line x1="2" y1="12" x2="22" y2="12"></line>
+                                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                            </svg>
+                            <span>Search</span>
+                        </button>
+                    </div>
+
+                    <div class="input-wrapper">
+                        <!-- File Input and Attachment preview -->
+                        <input type="file" id="imageInput" accept="image/*" class="hidden">
+
+                        <button class="attachment-btn" id="attachmentBtn" title="Attach image"
+                            aria-label="Attach image">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path
+                                    d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48">
+                                </path>
+                            </svg>
+                        </button>
+
+                        <div class="composer-middle-wrap">
+                            <!-- Attachment Thumbnail Preview -->
+                            <div class="attachment-preview-container hidden" id="attachmentPreviewContainer">
+                                <div class="attachment-thumb-wrapper">
+                                    <img id="attachmentThumb" src="" alt="preview">
+                                    <button class="attachment-remove-btn" id="attachmentRemoveBtn"
+                                        aria-label="Remove image">&times;</button>
+                                </div>
+                            </div>
+
+                            <textarea class="input-field" id="userInput" placeholder="Message ChatLlama..." rows="1"
+                                autocomplete="off" aria-label="User query input"></textarea>
+                        </div>
+
+                        <button class="stop-btn hidden" id="stopBtn" aria-label="Stop generation">
+                            <span class="stop-icon"></span>
+                        </button>
+
+                        <button class="send-btn" id="sendBtn" aria-label="Send message" disabled>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="22" y1="2" x2="11" y2="13"></line>
+                                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="input-footer-text">
+                        ChatLlama can make mistakes. Consider checking important information.
+                    </div>
+                </footer>
+            </main>
+
+            <!-- Mobile Sidebar Overlay Backdrop -->
+            <div class="sidebar-overlay" id="sidebarOverlay"></div>
         </div>
 
-        <div class="status-card">
-            <div class="status-row">
-                <div class="status-dot" id="statusDot"></div>
-                <span class="status-text" id="statusText">Checking...</span>
-            </div>
-        </div>
-
-        <div class="info-item">
-            <span>💬</span>
-            <span id="messageCount">0 Messages</span>
-        </div>
-        <div class="info-item">
-            <span>🤖</span>
-            <span>Model: Llama 3.1</span>
-        </div>
-        <div class="info-item">
-            <span>⚡</span>
-            <span>Fast Response</span>
-        </div>
-
-        <div class="theme-switcher" id="themeToggle">
-            <span id="themeIcon">🌙</span>
-            <span id="themeLabel">Dark Mode</span>
-        </div>
+        <!-- Toast Notification Container -->
+        <div class="toast-container" id="toastContainer" aria-live="polite"></div>
     </div>
 
-    <!-- Main Chat Area -->
-    <div class="chat-main">
-        <div class="chat-header">
-            <h2>Chat</h2>
-            <div class="header-actions">
-                <button class="action-btn" id="clearBtn" title="Clear Chat">🗑️</button>
-                <button class="action-btn" id="infoBtn" title="Info">ℹ️</button>
-            </div>
-        </div>
-
-        <div class="messages-container" id="messagesContainer">
-            <div class="message bot">
-                <div class="message-avatar">🤖</div>
-                <div class="message-content">
-                    <div class="message-bubble">
-                        Hello! I'm your AI assistant. I'm here to help answer your questions, provide information, and assist with various tasks. How can I help you today?
+    <!-- Settings Modal Backdrop -->
+    <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="modal-content">
+            <header class="modal-header">
+                <h3>Settings</h3>
+                <button class="modal-close" id="settingsCloseBtn" aria-label="Close settings modal">&times;</button>
+            </header>
+            <div class="modal-body">
+                <div class="settings-group">
+                    <label for="systemPromptInput">System Prompt</label>
+                    <textarea id="systemPromptInput"
+                        placeholder="You are a helpful, professional, and knowledgeable AI assistant. Help the user to the best of your abilities."
+                        aria-label="System Prompt"></textarea>
+                </div>
+                <div class="settings-group">
+                    <div class="settings-label-row">
+                        <label for="temperatureInput">Temperature</label>
+                        <span id="temperatureVal" class="settings-val-badge">0.7</span>
                     </div>
-                    <div class="message-time" id="initialTime"></div>
+                    <input type="range" id="temperatureInput" min="0" max="1" step="0.05" value="0.7"
+                        aria-label="Temperature slider">
+                    <span class="settings-help">Control how creative or logical responses are. Lower values are more
+                        focused.</span>
+                </div>
+                <div class="settings-group danger-zone">
+                    <h4>Danger Zone</h4>
+                    <button class="modal-btn danger" id="clearAllChatsBtn">Delete All Conversations</button>
                 </div>
             </div>
-        </div>
-
-        <div class="input-area">
-            <div class="input-wrapper">
-                <input 
-                    type="text" 
-                    class="input-field" 
-                    id="userInput" 
-                    placeholder="Type your message here..."
-                    autocomplete="off"
-                />
-                <button class="send-btn" id="sendBtn">➤</button>
-            </div>
+            <footer class="modal-footer">
+                <button class="modal-btn secondary" id="settingsCancelBtn">Cancel</button>
+                <button class="modal-btn primary" id="settingsSaveBtn">Save Settings</button>
+            </footer>
         </div>
     </div>
-</div>
 
-<script src="script.js"></script>
+    <!-- Custom Modal System -->
+    <div class="modal-backdrop" id="customModal" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="modal-content">
+            <header class="modal-header">
+                <h3 id="modalTitle">Information</h3>
+                <button class="modal-close" id="modalCloseBtn" aria-label="Close modal">&times;</button>
+            </header>
+            <div class="modal-body" id="modalBody">
+                <!-- Populated via JS -->
+            </div>
+            <footer class="modal-footer" id="modalFooter">
+                <!-- Populated via JS -->
+            </footer>
+        </div>
+    </div>
+
+    <!-- Marked.js for Markdown parsing -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- Highlight.js for Syntax Highlighting -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+
+    <!-- App Code JS -->
+    <script src="script.js"></script>
 </body>
+
 </html>
